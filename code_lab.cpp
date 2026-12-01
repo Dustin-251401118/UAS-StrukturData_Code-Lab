@@ -226,6 +226,220 @@ void menuSearching() {
     else cout << "Pilihan tidak valid!\n";
 }
 
+//fitur 2:pencarian paket berdasarkan id (hash table, separate chaining)
+const int UKURAN_HASH = 10;
+
+struct NodeHash {
+    PaketWisata data;
+    NodeHash *next;
+};
+
+NodeHash *tabelHash[UKURAN_HASH];
+bool tabelHashSiap = false;
+
+int fungsiHash(int id) {
+    return id % UKURAN_HASH;
+}
+
+void bangunTabelHash(PaketWisata arr[], int n) {
+    for (int i = 0; i < UKURAN_HASH; i++) tabelHash[i] = NULL;
+    for (int i = 0; i < n; i++) {
+        int indeks = fungsiHash(arr[i].id);
+        NodeHash *baru = new NodeHash;
+        baru->data = arr[i];
+        baru->next = NULL;
+        if (tabelHash[indeks] == NULL) tabelHash[indeks] = baru;
+        else {
+            NodeHash *bantu = tabelHash[indeks];
+            while (bantu->next != NULL) bantu = bantu->next;
+            bantu->next = baru; 
+        }
+    }
+    tabelHashSiap = true;
+}
+
+void pastikanTabelHash() {
+    if (!tabelHashSiap) bangunTabelHash(dataAsli, JUMLAH);
+}
+
+NodeHash *cariHash(int id, int &langkah) {
+    pastikanTabelHash();
+    langkah = 0;
+    NodeHash *bantu = tabelHash[fungsiHash(id)];
+    while (bantu != NULL) {
+        langkah++;
+        if (bantu->data.id == id) return bantu;
+        bantu = bantu->next;
+    }
+    return NULL;
+}
+
+void tampilTabelHash() {
+    pastikanTabelHash();
+    cout << "\nIsi tabel hash (indeks = ID mod " << UKURAN_HASH << "):\n";
+    for (int i = 0; i < UKURAN_HASH; i++) {
+        cout << "[" << i << "] ";
+        NodeHash *bantu = tabelHash[i];
+        if (bantu == NULL) cout << "(kosong)";
+        while (bantu != NULL) {
+            cout << bantu->data.id;
+            if (bantu->next != NULL) cout << " -> ";
+            bantu = bantu->next;
+        }
+        cout << endl;
+    }
+}
+
+void menuHash() {
+    int pilih;
+    cout << "\n===== CARI PAKET BERDASARKAN ID (HASH) =====\n";
+    cout << "1. Cari berdasarkan ID paket\n";
+    cout << "2. Tampilkan isi tabel hash\n";
+    cout << "Pilih: ";
+    cin >> pilih;
+
+    if (pilih == 1) {
+        int id;
+        cout << "Masukkan ID paket (201-220): ";
+        cin >> id;
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Input harus berupa angka!\n"; return;
+        }
+        int langkah;
+        NodeHash *hasil = cariHash(id, langkah);
+        cout << "\nID " << id << " masuk ke indeks [" << fungsiHash(id) << "], "
+             << langkah << " node diperiksa.\n";
+        if (hasil == NULL) cout << "Paket dengan ID " << id << " tidak ditemukan.\n";
+        else {
+            cout << endl;
+            tampilHeader();
+            tampilBaris(hasil->data);
+        }
+    }
+    else if (pilih == 2) tampilTabelHash();
+    else cout << "Pilihan tidak valid!\n";
+}
+
+//fitur 5:simulasi rekomendasi urutan kunjungan (BFS & DFS)
+const int JUMLAH_TITIK = 10;
+
+const string namaTitik[JUMLAH_TITIK] = {
+    "Bandara / Terminal Pusat", "Istana Maimun & Masjid Raya", "Museum Negeri",
+    "Merdeka Walk", "Rumah Tjong A Fie", "Mikie Funland", "Bukit Holbung",
+    "Danau Toba & Samosir", "Air Terjun Sipiso-piso", "Desa Adat Huta Siallagan"
+};
+
+const int idPaketTitik[JUMLAH_TITIK] = {0, 211, 212, 206, 213, 216, 202, 205, 201, 214};
+
+const int JUMLAH_SISI = 13;
+const int daftarSisi[JUMLAH_SISI][3] = {
+    {0, 1, 8},  {0, 3, 6},  {0, 4, 9},  {1, 2, 2},  {1, 3, 3},
+    {3, 4, 4},  {3, 5, 7},  {4, 5, 5},  {5, 6, 25}, {5, 7, 60},
+    {6, 8, 30}, {7, 8, 20}, {7, 9, 10}
+};
+
+int jarak[JUMLAH_TITIK][JUMLAH_TITIK]; 
+bool grafSiap = false;
+
+void bangunGraf() {
+    for (int i = 0; i < JUMLAH_TITIK; i++)
+        for (int j = 0; j < JUMLAH_TITIK; j++) jarak[i][j] = 0;
+    for (int k = 0; k < JUMLAH_SISI; k++) {
+        int a = daftarSisi[k][0], b = daftarSisi[k][1], w = daftarSisi[k][2];
+        jarak[a][b] = w;
+        jarak[b][a] = w;
+    }
+    grafSiap = true;
+}
+
+//BFS
+void bfs(int awal, int urutan[], int lompatan[], int &jumlah) {
+    bool dikunjungi[JUMLAH_TITIK];
+    int antrian[JUMLAH_TITIK];
+    for (int i = 0; i < JUMLAH_TITIK; i++) dikunjungi[i] = false;
+    int depan = 0, belakang = 0;
+    jumlah = 0;
+
+    antrian[belakang++] = awal;
+    dikunjungi[awal] = true;
+    lompatan[awal] = 0;
+    while (depan < belakang) {
+        int u = antrian[depan++];
+        urutan[jumlah++] = u;
+        for (int v = 0; v < JUMLAH_TITIK; v++) {
+            if (jarak[u][v] > 0 && !dikunjungi[v]) {
+                dikunjungi[v] = true;
+                lompatan[v] = lompatan[u] + 1;
+                antrian[belakang++] = v;
+            }
+        }
+    }
+}
+
+//DFS
+void dfsRekursif(int u, bool dikunjungi[], int urutan[], int &jumlah) {
+    dikunjungi[u] = true;
+    urutan[jumlah++] = u;
+    for (int v = 0; v < JUMLAH_TITIK; v++)
+        if (jarak[u][v] > 0 && !dikunjungi[v]) dfsRekursif(v, dikunjungi, urutan, jumlah);
+}
+
+void dfs(int awal, int urutan[], int &jumlah) {
+    bool dikunjungi[JUMLAH_TITIK];
+    for (int i = 0; i < JUMLAH_TITIK; i++) dikunjungi[i] = false;
+    jumlah = 0;
+    dfsRekursif(awal, dikunjungi, urutan, jumlah);
+}
+
+void tampilUrutanKunjungan(int urutan[], int jumlah) {
+    for (int i = 0; i < jumlah; i++) {
+        int t = urutan[i];
+        cout << i + 1 << ". Titik " << t << " - " << namaTitik[t];
+        if (idPaketTitik[t] != 0) {
+            int langkah;
+            NodeHash *p = cariHash(idPaketTitik[t], langkah); 
+            if (p != NULL) cout << "  [" << p->data.nama << ", " << formatRupiah(p->data.harga) << "]";
+        }
+        cout << endl;
+    }
+}
+
+void menuRekomendasi() {
+    if (!grafSiap) bangunGraf();
+    int awal, pilih;
+    cout << "\n===== SIMULASI REKOMENDASI URUTAN KUNJUNGAN =====\n";
+    for (int i = 0; i < JUMLAH_TITIK; i++)
+        cout << "Titik " << i << " : " << namaTitik[i] << endl;
+    cout << "\nTitik awal (0-" << JUMLAH_TITIK - 1 << "): ";
+    cin >> awal;
+    if (cin.fail() || awal < 0 || awal >= JUMLAH_TITIK) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Titik awal tidak valid!\n"; return;
+    }
+    cout << "1. BFS (dari yang terdekat)\n";
+    cout << "2. DFS (telusuri sedalam mungkin)\n";
+    cout << "3. Bandingkan BFS dan DFS\n";
+    cout << "Pilih: ";
+    cin >> pilih;
+
+    int urutan[JUMLAH_TITIK], lompatan[JUMLAH_TITIK], jumlah;
+    if (pilih == 1 || pilih == 3) {
+        bfs(awal, urutan, lompatan, jumlah);
+        cout << "\nUrutan kunjungan (BFS) dari Titik " << awal << ":\n";
+        tampilUrutanKunjungan(urutan, jumlah);
+        cout << "Lompatan terjauh dari titik awal: " << lompatan[urutan[jumlah - 1]] << endl;
+    }
+    if (pilih == 2 || pilih == 3) {
+        dfs(awal, urutan, jumlah);
+        cout << "\nUrutan kunjungan (DFS) dari Titik " << awal << ":\n";
+        tampilUrutanKunjungan(urutan, jumlah);
+    }
+    if (pilih < 1 || pilih > 3) cout << "Pilihan tidak valid!\n";
+}
+
 int main() {
     int pilih;
     do {
@@ -233,6 +447,8 @@ int main() {
         cout << "1. Tampilkan Semua Paket\n";
         cout << "2. Urutkan Paket Wisata (Sorting)\n";
         cout << "3. Cari Paket Wisata (Searching)\n";
+        cout << "4. Cari Paket Berdasarkan ID (Hash)\n";
+        cout << "5. Simulasi Rekomendasi Urutan Kunjungan (BFS & DFS)\n";
         cout << "0. Keluar\n";
         cout << "Pilih: ";
         if (!(cin >> pilih)) {
@@ -244,6 +460,8 @@ int main() {
             case 1: cout << endl; tampilSemua(dataAsli, JUMLAH); break;
             case 2: menuSorting(); break;
             case 3: menuSearching(); break;
+            case 4: menuHash(); break;
+            case 5: menuRekomendasi(); break;
             case 0: cout << "Terima kasih!\n"; break;
             default: cout << "Pilihan tidak valid!\n";
         }

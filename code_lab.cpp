@@ -269,6 +269,7 @@ void pastikanTabelHash() {
 NodeHash *cariHash(int id, int &langkah) {
     pastikanTabelHash();
     langkah = 0;
+    if (id < 0) return NULL;
     NodeHash *bantu = tabelHash[fungsiHash(id)];
     while (bantu != NULL) {
         langkah++;
@@ -311,6 +312,7 @@ void menuHash() {
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             cout << "Input harus berupa angka!\n"; return;
         }
+        if (id < 0) { cout << "ID tidak boleh negatif!\n"; return; }
         int langkah;
         NodeHash *hasil = cariHash(id, langkah);
         cout << "\nID " << id << " masuk ke indeks [" << fungsiHash(id) << "], "
@@ -337,11 +339,12 @@ const string namaTitik[JUMLAH_TITIK] = {
 
 const int idPaketTitik[JUMLAH_TITIK] = {0, 211, 212, 206, 213, 216, 202, 205, 201, 214};
 
-const int JUMLAH_SISI = 13;
+const int JUMLAH_SISI = 16;
 const int daftarSisi[JUMLAH_SISI][3] = {
-    {0, 1, 8},  {0, 3, 6},  {0, 4, 9},  {1, 2, 2},  {1, 3, 3},
-    {3, 4, 4},  {3, 5, 7},  {4, 5, 5},  {5, 6, 25}, {5, 7, 60},
-    {6, 8, 30}, {7, 8, 20}, {7, 9, 10}
+    {0, 1, 5},  {0, 2, 3},  {0, 4, 7},  {1, 3, 4},  {1, 5, 6},
+    {2, 4, 2},  {2, 6, 9},  {3, 5, 3},  {3, 7, 8},  {4, 6, 5},
+    {4, 8, 6},  {5, 7, 4},  {5, 9, 7},  {6, 8, 3},  {7, 9, 2},
+    {8, 9, 5}
 };
 
 int jarak[JUMLAH_TITIK][JUMLAH_TITIK]; 
@@ -547,7 +550,7 @@ void tampilRingkasanRute(const vector<double>& dist) {
 }
 
 void tampilTabelGraf() {
-    cout << "\nData graf yang digunakan (data lokasi dan jarak proyek tim):\n";
+    cout << "\nData graf yang digunakan (graf soal UAS Versi B):\n";
     for (int k = 0; k < JUMLAH_SISI; k++) {
         cout << daftarSisi[k][0] << " - " << daftarSisi[k][1]
              << " : " << daftarSisi[k][2] << " km" << endl;

@@ -2,6 +2,10 @@
 #include <iomanip>
 #include <string>
 #include <limits>
+#include <vector>
+#include <queue>
+#include <cmath>
+#include <functional>
 using namespace std;
 
 //data
@@ -36,7 +40,7 @@ PaketWisata dataAsli[JUMLAH] = {
     {220, "Wahana Outbound & Flying Fox",      "Hiburan", 160000}
 };
 
-string formatRupiah(long angka) {
+string formatRupiah(long long angka) {
     string s = to_string(angka);
     string hasil = "";
     int hitung = 0;
@@ -440,6 +444,185 @@ void menuRekomendasi() {
     if (pilih < 1 || pilih > 3) cout << "Pilihan tidak valid!\n";
 }
 
+//fitur 6:rute terpendek (Dijkstra)
+const int TARIF_PER_KM = 3500;
+
+struct Edge {
+    int tujuan;
+    double jarak;
+};
+
+vector<Edge> grafDijkstra[JUMLAH_TITIK];
+bool grafDijkstraSiap = false;
+
+void bangunGrafDijkstra() {
+    if (!grafSiap) bangunGraf();
+    for (int i = 0; i < JUMLAH_TITIK; i++) grafDijkstra[i].clear();
+    for (int u = 0; u < JUMLAH_TITIK; u++) {
+        for (int v = u + 1; v < JUMLAH_TITIK; v++) {
+            if (jarak[u][v] > 0) {
+                grafDijkstra[u].push_back({v, (double)jarak[u][v]});
+                grafDijkstra[v].push_back({u, (double)jarak[u][v]});
+            }
+        }
+    }
+    grafDijkstraSiap = true;
+}
+
+// priority_queue dipakai agar simpul terdekat diproses terlebih dahulu.
+void dijkstra(int source, vector<double>& dist, vector<int>& parent) {
+    if (!grafDijkstraSiap) bangunGrafDijkstra();
+
+    const double TAK_TERHINGGA = numeric_limits<double>::infinity();
+    dist.assign(JUMLAH_TITIK, TAK_TERHINGGA);
+    parent.assign(JUMLAH_TITIK, -1);
+    dist[source] = 0;
+
+    priority_queue<pair<double, int>,
+                   vector<pair<double, int>>,
+                   greater<pair<double, int>>> antrian;
+    antrian.push({0.0, source});
+
+    while (!antrian.empty()) {
+        double jarakSekarang = antrian.top().first;
+        int u = antrian.top().second;
+        antrian.pop();
+
+        if (jarakSekarang > dist[u]) continue;
+
+        for (size_t i = 0; i < grafDijkstra[u].size(); i++) {
+            Edge sisi = grafDijkstra[u][i];
+            int v = sisi.tujuan;
+            double jarakBaru = dist[u] + sisi.jarak;
+            if (jarakBaru < dist[v]) {
+                dist[v] = jarakBaru;
+                parent[v] = u;
+                antrian.push({jarakBaru, v});
+            }
+        }
+    }
+}
+
+vector<int> buildPath(int target, const vector<int>& parent) {
+    vector<int> jalur;
+    if (target < 0 || target >= JUMLAH_TITIK || parent[target] == -1) {
+        if (target == 0) jalur.push_back(0);
+        return jalur;
+    }
+
+    for (int v = target; v != -1; v = parent[v]) jalur.push_back(v);
+    for (int i = 0, j = (int)jalur.size() - 1; i < j; i++, j--) {
+        int temp = jalur[i];
+        jalur[i] = jalur[j];
+        jalur[j] = temp;
+    }
+    return jalur;
+}
+
+long long hitungBiaya(double jarakKm) {
+    return (long long)llround(jarakKm * TARIF_PER_KM);
+}
+
+void tampilJalur(const vector<int>& jalur) {
+    for (size_t i = 0; i < jalur.size(); i++) {
+        cout << jalur[i];
+        if (i + 1 < jalur.size()) cout << " -> ";
+    }
+}
+
+void tampilRingkasanRute(const vector<double>& dist) {
+    cout << "\nRingkasan jarak terpendek dari Titik 0:\n";
+    cout << left << setw(8) << "Titik" << setw(16) << "Jarak (km)" << "Biaya" << endl;
+    cout << "--------+----------------+-----------" << endl;
+    for (int i = 1; i < JUMLAH_TITIK; i++) {
+        if (dist[i] == numeric_limits<double>::infinity()) {
+            cout << left << setw(8) << i << setw(16) << "Tidak terjangkau" << "-" << endl;
+        } else {
+            cout << left << setw(8) << i << setw(16)
+                 << fixed << setprecision(1) << dist[i]
+                 << formatRupiah(hitungBiaya(dist[i])) << endl;
+        }
+    }
+    cout << defaultfloat;
+}
+
+void tampilTabelGraf() {
+    cout << "\nData graf yang digunakan (data lokasi dan jarak proyek tim):\n";
+    for (int k = 0; k < JUMLAH_SISI; k++) {
+        cout << daftarSisi[k][0] << " - " << daftarSisi[k][1]
+             << " : " << daftarSisi[k][2] << " km" << endl;
+    }
+}
+
+void menuFitur6() {
+    vector<double> dist;
+    vector<int> parent;
+    dijkstra(0, dist, parent);
+
+    int pilihan;
+    do {
+        cout << "\n=== FITUR 6: RUTE TERPENDEK & BIAYA TRANSPORTASI ===\n";
+        cout << "Titik awal : 0 (" << namaTitik[0] << ")\n";
+        cout << "1. Hitung rute ke satu titik tujuan\n";
+        cout << "2. Tampilkan ringkasan ke semua titik\n";
+        cout << "3. Kembali ke menu utama\n";
+        cout << "Pilih: ";
+
+        if (!(cin >> pilihan)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Pilihan harus berupa angka!\n";
+            continue;
+        }
+
+        if (pilihan == 1) {
+            int tujuan;
+            while (true) {
+                cout << "\nPilih titik tujuan (0-" << JUMLAH_TITIK - 1 << "): ";
+                if (!(cin >> tujuan)) {
+                    cin.clear();
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    cout << "Input harus berupa angka!\n";
+                    continue;
+                }
+                if (tujuan < 0 || tujuan >= JUMLAH_TITIK) {
+                    cout << "Titik tujuan harus berada di antara 0 sampai "
+                         << JUMLAH_TITIK - 1 << "!\n";
+                    continue;
+                }
+                break;
+            }
+
+            cout << "\n";
+            if (tujuan == 0) {
+                cout << "Anda sudah berada di titik awal.\n";
+                cout << "Rute terpendek : 0\n";
+                cout << "Total jarak    : 0 km\n";
+                cout << "Tarif          : " << formatRupiah(TARIF_PER_KM) << " / km\n";
+                cout << "Estimasi biaya : " << formatRupiah(0) << endl;
+            } else if (dist[tujuan] == numeric_limits<double>::infinity()) {
+                cout << "Rute tidak ditemukan: titik " << tujuan
+                     << " tidak terjangkau dari Titik 0.\n";
+            } else {
+                vector<int> jalur = buildPath(tujuan, parent);
+                cout << "Rute terpendek : ";
+                tampilJalur(jalur);
+                cout << endl;
+                cout << "Total jarak    : " << fixed << setprecision(1)
+                     << dist[tujuan] << " km" << endl;
+                cout << "Tarif          : " << formatRupiah(TARIF_PER_KM) << " / km\n";
+                cout << "Estimasi biaya : " << formatRupiah(hitungBiaya(dist[tujuan])) << endl;
+                cout << defaultfloat;
+            }
+        } else if (pilihan == 2) {
+            tampilRingkasanRute(dist);
+            tampilTabelGraf();
+        } else if (pilihan != 3) {
+            cout << "Pilihan tidak valid!\n";
+        }
+    } while (pilihan != 3);
+}
+
 int main() {
     int pilih;
     do {
@@ -449,6 +632,7 @@ int main() {
         cout << "3. Cari Paket Wisata (Searching)\n";
         cout << "4. Cari Paket Berdasarkan ID (Hash)\n";
         cout << "5. Simulasi Rekomendasi Urutan Kunjungan (BFS & DFS)\n";
+        cout << "6. Rute Terpendek & Biaya Transportasi\n";
         cout << "0. Keluar\n";
         cout << "Pilih: ";
         if (!(cin >> pilih)) {
@@ -462,6 +646,7 @@ int main() {
             case 3: menuSearching(); break;
             case 4: menuHash(); break;
             case 5: menuRekomendasi(); break;
+            case 6: menuFitur6(); break;
             case 0: cout << "Terima kasih!\n"; break;
             default: cout << "Pilihan tidak valid!\n";
         }

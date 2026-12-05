@@ -1196,6 +1196,73 @@ void jalankanFitur4() {
     menuUtama();
 }
 
+// Fitur 7: Perencanaan Jalur Shuttle Bus Wisata (Minimum Spanning Tree)
+struct Edge {
+    int asal, tujuan, bobot;
+};
+
+int parent[10];
+
+int findParent(int x) {
+    if (parent[x] == x)
+        return x;
+
+    return parent[x] = findParent(parent[x]);
+}
+
+void unionSet(int a, int b) {
+    parent[findParent(a)] = findParent(b);
+}
+
+void minimumSpanningTree() {
+
+    vector<Edge> edges = {
+        {0, 1, 5}, {0, 4, 7}, {0, 2, 3},
+        {1, 3, 4}, {1, 5, 6}, {3, 7, 8},
+        {3, 5, 3}, {5, 7, 4}, {5, 9, 7},
+        {7, 9, 2}, {4, 2, 2}, {4, 6, 5},
+        {4, 8, 6}, {2, 6, 9}, {6, 8, 3},
+        {8, 9, 5}
+    };
+
+    sort(edges.begin(), edges.end(),
+        [](Edge a, Edge b) {
+            return a.bobot < b.bobot;
+        });
+
+    for (int i = 0; i < 10; i++) {
+        parent[i] = i;
+    }
+
+    int totalJarak = 0;
+    int jumlahJalur = 0;
+
+    cout << "\n=== JALUR SHUTTLE BUS MINIMUM ===\n";
+
+    for (Edge e : edges) {
+        int u = findParent(e.asal);
+        int v = findParent(e.tujuan);
+
+        if (u != v) {
+            cout << "Titik " << e.asal
+                 << " - Titik " << e.tujuan
+                 << " : " << e.bobot << " km\n";
+
+            unionSet(u, v);
+            totalJarak += e.bobot;
+            jumlahJalur++;
+
+            if (jumlahJalur == 9) {
+                break;
+            }
+        }
+    }
+
+    cout << "--------------------------------\n";
+    cout << "Total Jarak Minimum: "
+         << totalJarak << " km\n";
+}
+
 int main() {
     int pilih;
     do {
@@ -1206,7 +1273,8 @@ int main() {
         cout << "4. Cari Paket Berdasarkan ID (Hash)\n";
         cout << "5. Simulasi Rekomendasi Urutan Kunjungan (BFS & DFS)\n";
         cout << "6. Rute Terpendek & Biaya Transportasi\n";
-        cout << "7. Booking Paket Wisata\n";
+        cout << "7. Perencanaan Jalur Shuttle Bus Wisata (MST)\n";
+        cout << "8. Booking Paket Wisata\n";
         cout << "0. Keluar\n";
         cout << "Pilih: ";
         if (!(cin >> pilih)) {
@@ -1221,7 +1289,8 @@ int main() {
             case 4: menuHash(); break;
             case 5: menuRekomendasi(); break;
             case 6: menuFitur6(); break;
-            case 7: jalankanFitur4(); break;
+            case 7: minimumSpanningTree(); break;
+            case 8: jalankanFitur4(); break;
             case 0: cout << "Terima kasih!\n"; break;
             default: cout << "Pilihan tidak valid!\n";
         }

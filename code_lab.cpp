@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <ctime>
 #include <map>
-#include <sstream>
 #include <unordered_map>
 #include <cctype>
 #include <cstdlib>
@@ -67,6 +66,14 @@ string keHurufKecil(string s) {
     return s;
 }
 
+template <typename T>
+bool bacaAngka(T &x) {
+    if (cin >> x) return true;
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    return false;
+}
+
 void salinData(PaketWisata tujuan[], PaketWisata sumber[]) {
     for (int i = 0; i < JUMLAH; i++) tujuan[i] = sumber[i];
 }
@@ -88,6 +95,7 @@ void tampilSemua(PaketWisata arr[], int n) {
 }
 
 //fitur 1:sorting
+
 void bubbleSortHarga(PaketWisata arr[], int n, bool ascending) {
     for (int i = 0; i < n - 1; i++) {
         bool tukar = false;
@@ -95,13 +103,11 @@ void bubbleSortHarga(PaketWisata arr[], int n, bool ascending) {
             bool harusTukar = ascending ? (arr[j].harga > arr[j + 1].harga)
                                         : (arr[j].harga < arr[j + 1].harga);
             if (harusTukar) {
-                PaketWisata temp = arr[j];
-                arr[j] = arr[j + 1];
-                arr[j + 1] = temp;
+                swap(arr[j], arr[j + 1]);
                 tukar = true;
             }
         }
-        if (!tukar) break; 
+        if (!tukar) break;
     }
 }
 
@@ -125,17 +131,17 @@ void insertionSortKategori(PaketWisata arr[], int n, bool hargaAscending) {
 }
 
 void menuSorting() {
-    int pilih;
+    int pilih = 0;
     cout << "\n===== URUTKAN PAKET WISATA =====\n";
     cout << "1. Berdasarkan Harga (Termurah -> Termahal)\n";
     cout << "2. Berdasarkan Harga (Termahal -> Termurah)\n";
     cout << "3. Berdasarkan Kategori (A-Z), harga termurah -> termahal\n";
     cout << "4. Berdasarkan Kategori (A-Z), harga termahal -> termurah\n";
     cout << "Pilih: ";
-    cin >> pilih;
+    bacaAngka(pilih);
 
     PaketWisata salinan[JUMLAH];
-    salinData(salinan, dataAsli); 
+    salinData(salinan, dataAsli);
 
     switch (pilih) {
         case 1: bubbleSortHarga(salinan, JUMLAH, true);
@@ -152,6 +158,7 @@ void menuSorting() {
 }
 
 //fitur 3:searching
+
 int linearSearchNama(PaketWisata arr[], int n, const string &kataKunci) {
     string kunci = keHurufKecil(kataKunci);
     int ditemukan = 0;
@@ -167,7 +174,7 @@ int linearSearchNama(PaketWisata arr[], int n, const string &kataKunci) {
 }
 
 int batasBawah(PaketWisata arr[], int n, long target) {
-    int kiri = 0, kanan = n; 
+    int kiri = 0, kanan = n;
     while (kiri < kanan) {
         int tengah = kiri + (kanan - kiri) / 2;
         if (arr[tengah].harga < target) kiri = tengah + 1;
@@ -176,19 +183,10 @@ int batasBawah(PaketWisata arr[], int n, long target) {
     return kiri;
 }
 
-int batasAtas(PaketWisata arr[], int n, long target) {
-    int kiri = 0, kanan = n;
-    while (kiri < kanan) {
-        int tengah = kiri + (kanan - kiri) / 2;
-        if (arr[tengah].harga <= target) kiri = tengah + 1;
-        else kanan = tengah;
-    }
-    return kiri;
-}
-
 int binarySearchRentang(PaketWisata arr[], int n, long minHarga, long maxHarga) {
     int awal = batasBawah(arr, n, minHarga);
-    int akhir = batasAtas(arr, n, maxHarga); 
+    int akhir = (maxHarga == numeric_limits<long>::max()) ? n
+                                                          : batasBawah(arr, n, maxHarga + 1);
     if (awal >= akhir) return 0;
     tampilHeader();
     for (int i = awal; i < akhir; i++) tampilBaris(arr[i]);
@@ -196,12 +194,12 @@ int binarySearchRentang(PaketWisata arr[], int n, long minHarga, long maxHarga) 
 }
 
 void menuSearching() {
-    int pilih;
+    int pilih = 0;
     cout << "\n===== CARI PAKET WISATA =====\n";
     cout << "1. Berdasarkan Nama Destinasi (Linear Search)\n";
     cout << "2. Berdasarkan Rentang Harga (Binary Search)\n";
     cout << "Pilih: ";
-    cin >> pilih;
+    bacaAngka(pilih);
 
     if (pilih == 1) {
         string kataKunci;
@@ -217,14 +215,9 @@ void menuSearching() {
     else if (pilih == 2) {
         long minH, maxH;
         cout << "Harga minimum (Rp): ";
-        cin >> minH;
+        if (!bacaAngka(minH)) { cout << "Input harus berupa angka!\n"; return; }
         cout << "Harga maksimum (Rp): ";
-        cin >> maxH;
-        if (cin.fail()) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Input harus berupa angka!\n"; return;
-        }
+        if (!bacaAngka(maxH)) { cout << "Input harus berupa angka!\n"; return; }
         if (minH > maxH) { cout << "Harga minimum tidak boleh lebih besar dari maksimum!\n"; return; }
 
         PaketWisata terurut[JUMLAH];
@@ -240,6 +233,7 @@ void menuSearching() {
 }
 
 //fitur 2:pencarian paket berdasarkan id (hash table, separate chaining)
+
 const int UKURAN_HASH = 10;
 
 struct NodeHash {
@@ -248,7 +242,6 @@ struct NodeHash {
 };
 
 NodeHash *tabelHash[UKURAN_HASH];
-bool tabelHashSiap = false;
 
 int fungsiHash(int id) {
     return id % UKURAN_HASH;
@@ -265,20 +258,13 @@ void bangunTabelHash(PaketWisata arr[], int n) {
         else {
             NodeHash *bantu = tabelHash[indeks];
             while (bantu->next != NULL) bantu = bantu->next;
-            bantu->next = baru; 
+            bantu->next = baru;
         }
     }
-    tabelHashSiap = true;
-}
-
-void pastikanTabelHash() {
-    if (!tabelHashSiap) bangunTabelHash(dataAsli, JUMLAH);
 }
 
 NodeHash *cariHash(int id, int &langkah) {
-    pastikanTabelHash();
     langkah = 0;
-    if (id < 0) return NULL;
     NodeHash *bantu = tabelHash[fungsiHash(id)];
     while (bantu != NULL) {
         langkah++;
@@ -289,7 +275,6 @@ NodeHash *cariHash(int id, int &langkah) {
 }
 
 void tampilTabelHash() {
-    pastikanTabelHash();
     cout << "\nIsi tabel hash (indeks = ID mod " << UKURAN_HASH << "):\n";
     for (int i = 0; i < UKURAN_HASH; i++) {
         cout << "[" << i << "] ";
@@ -305,22 +290,17 @@ void tampilTabelHash() {
 }
 
 void menuHash() {
-    int pilih;
+    int pilih = 0;
     cout << "\n===== CARI PAKET BERDASARKAN ID (HASH) =====\n";
     cout << "1. Cari berdasarkan ID paket\n";
     cout << "2. Tampilkan isi tabel hash\n";
     cout << "Pilih: ";
-    cin >> pilih;
+    bacaAngka(pilih);
 
     if (pilih == 1) {
         int id;
         cout << "Masukkan ID paket (201-220): ";
-        cin >> id;
-        if (cin.fail()) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Input harus berupa angka!\n"; return;
-        }
+        if (!bacaAngka(id)) { cout << "Input harus berupa angka!\n"; return; }
         if (id < 0) { cout << "ID tidak boleh negatif!\n"; return; }
         int langkah;
         NodeHash *hasil = cariHash(id, langkah);
@@ -338,6 +318,7 @@ void menuHash() {
 }
 
 //fitur 5:simulasi rekomendasi urutan kunjungan (BFS & DFS)
+
 const int JUMLAH_TITIK = 10;
 
 const string namaTitik[JUMLAH_TITIK] = {
@@ -356,8 +337,7 @@ const int daftarSisi[JUMLAH_SISI][3] = {
     {8, 9, 5}
 };
 
-int jarak[JUMLAH_TITIK][JUMLAH_TITIK]; 
-bool grafSiap = false;
+int jarak[JUMLAH_TITIK][JUMLAH_TITIK];
 
 void bangunGraf() {
     for (int i = 0; i < JUMLAH_TITIK; i++)
@@ -367,10 +347,10 @@ void bangunGraf() {
         jarak[a][b] = w;
         jarak[b][a] = w;
     }
-    grafSiap = true;
 }
 
 //BFS
+
 void bfs(int awal, int urutan[], int lompatan[], int &jumlah) {
     bool dikunjungi[JUMLAH_TITIK];
     int antrian[JUMLAH_TITIK];
@@ -384,12 +364,23 @@ void bfs(int awal, int urutan[], int lompatan[], int &jumlah) {
     while (depan < belakang) {
         int u = antrian[depan++];
         urutan[jumlah++] = u;
-        for (int v = 0; v < JUMLAH_TITIK; v++) {
-            if (jarak[u][v] > 0 && !dikunjungi[v]) {
-                dikunjungi[v] = true;
-                lompatan[v] = lompatan[u] + 1;
-                antrian[belakang++] = v;
+        int tetangga[JUMLAH_TITIK], n = 0;
+        for (int v = 0; v < JUMLAH_TITIK; v++)
+            if (jarak[u][v] > 0 && !dikunjungi[v]) tetangga[n++] = v;
+        for (int i = 1; i < n; i++) {
+            int kunci = tetangga[i];
+            int j = i - 1;
+            while (j >= 0 && jarak[u][tetangga[j]] > jarak[u][kunci]) {
+                tetangga[j + 1] = tetangga[j];
+                j--;
             }
+            tetangga[j + 1] = kunci;
+        }
+        for (int i = 0; i < n; i++) {
+            int v = tetangga[i];
+            dikunjungi[v] = true;
+            lompatan[v] = lompatan[u] + 1;
+            antrian[belakang++] = v;
         }
     }
 }
@@ -415,7 +406,7 @@ void tampilUrutanKunjungan(int urutan[], int jumlah) {
         cout << i + 1 << ". Titik " << t << " - " << namaTitik[t];
         if (idPaketTitik[t] != 0) {
             int langkah;
-            NodeHash *p = cariHash(idPaketTitik[t], langkah); 
+            NodeHash *p = cariHash(idPaketTitik[t], langkah);
             if (p != NULL) cout << "  [" << p->data.nama << ", " << formatRupiah(p->data.harga) << "]";
         }
         cout << endl;
@@ -423,23 +414,18 @@ void tampilUrutanKunjungan(int urutan[], int jumlah) {
 }
 
 void menuRekomendasi() {
-    if (!grafSiap) bangunGraf();
-    int awal, pilih;
+    const int awal = 0;
+    int pilih = 0;
     cout << "\n===== SIMULASI REKOMENDASI URUTAN KUNJUNGAN =====\n";
     for (int i = 0; i < JUMLAH_TITIK; i++)
         cout << "Titik " << i << " : " << namaTitik[i] << endl;
-    cout << "\nTitik awal (0-" << JUMLAH_TITIK - 1 << "): ";
-    cin >> awal;
-    if (cin.fail() || awal < 0 || awal >= JUMLAH_TITIK) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Titik awal tidak valid!\n"; return;
-    }
+    cout << "\nTitik awal : 0 (" << namaTitik[awal] << ")\n";
     cout << "1. BFS (dari yang terdekat)\n";
     cout << "2. DFS (telusuri sedalam mungkin)\n";
     cout << "3. Bandingkan BFS dan DFS\n";
     cout << "Pilih: ";
-    cin >> pilih;
+    bacaAngka(pilih);
+    if (pilih < 1 || pilih > 3) { cout << "Pilihan tidak valid!\n"; return; }
 
     int urutan[JUMLAH_TITIK], lompatan[JUMLAH_TITIK], jumlah;
     if (pilih == 1 || pilih == 3) {
@@ -453,38 +439,14 @@ void menuRekomendasi() {
         cout << "\nUrutan kunjungan (DFS) dari Titik " << awal << ":\n";
         tampilUrutanKunjungan(urutan, jumlah);
     }
-    if (pilih < 1 || pilih > 3) cout << "Pilihan tidak valid!\n";
 }
 
 //fitur 6:rute terpendek (Dijkstra)
+
 const int TARIF_PER_KM = 3500;
-
-struct Edge {
-    int tujuan;
-    double jarak;
-};
-
-vector<Edge> grafDijkstra[JUMLAH_TITIK];
-bool grafDijkstraSiap = false;
-
-void bangunGrafDijkstra() {
-    if (!grafSiap) bangunGraf();
-    for (int i = 0; i < JUMLAH_TITIK; i++) grafDijkstra[i].clear();
-    for (int u = 0; u < JUMLAH_TITIK; u++) {
-        for (int v = u + 1; v < JUMLAH_TITIK; v++) {
-            if (jarak[u][v] > 0) {
-                grafDijkstra[u].push_back({v, (double)jarak[u][v]});
-                grafDijkstra[v].push_back({u, (double)jarak[u][v]});
-            }
-        }
-    }
-    grafDijkstraSiap = true;
-}
 
 // priority_queue dipakai agar simpul terdekat diproses terlebih dahulu.
 void dijkstra(int source, vector<double>& dist, vector<int>& parent) {
-    if (!grafDijkstraSiap) bangunGrafDijkstra();
-
     const double TAK_TERHINGGA = numeric_limits<double>::infinity();
     dist.assign(JUMLAH_TITIK, TAK_TERHINGGA);
     parent.assign(JUMLAH_TITIK, -1);
@@ -502,10 +464,9 @@ void dijkstra(int source, vector<double>& dist, vector<int>& parent) {
 
         if (jarakSekarang > dist[u]) continue;
 
-        for (size_t i = 0; i < grafDijkstra[u].size(); i++) {
-            Edge sisi = grafDijkstra[u][i];
-            int v = sisi.tujuan;
-            double jarakBaru = dist[u] + sisi.jarak;
+        for (int v = 0; v < JUMLAH_TITIK; v++) {
+            if (jarak[u][v] == 0) continue;
+            double jarakBaru = dist[u] + jarak[u][v];
             if (jarakBaru < dist[v]) {
                 dist[v] = jarakBaru;
                 parent[v] = u;
@@ -523,11 +484,7 @@ vector<int> buildPath(int target, const vector<int>& parent) {
     }
 
     for (int v = target; v != -1; v = parent[v]) jalur.push_back(v);
-    for (int i = 0, j = (int)jalur.size() - 1; i < j; i++, j--) {
-        int temp = jalur[i];
-        jalur[i] = jalur[j];
-        jalur[j] = temp;
-    }
+    reverse(jalur.begin(), jalur.end());
     return jalur;
 }
 
@@ -571,7 +528,7 @@ void menuFitur6() {
     vector<int> parent;
     dijkstra(0, dist, parent);
 
-    int pilihan;
+    int pilihan = 0;
     do {
         cout << "\n=== FITUR 6: RUTE TERPENDEK & BIAYA TRANSPORTASI ===\n";
         cout << "Titik awal : 0 (" << namaTitik[0] << ")\n";
@@ -580,9 +537,8 @@ void menuFitur6() {
         cout << "3. Kembali ke menu utama\n";
         cout << "Pilih: ";
 
-        if (!(cin >> pilihan)) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        if (!bacaAngka(pilihan)) {
+            pilihan = 0;
             cout << "Pilihan harus berupa angka!\n";
             continue;
         }
@@ -591,9 +547,7 @@ void menuFitur6() {
             int tujuan;
             while (true) {
                 cout << "\nPilih titik tujuan (0-" << JUMLAH_TITIK - 1 << "): ";
-                if (!(cin >> tujuan)) {
-                    cin.clear();
-                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                if (!bacaAngka(tujuan)) {
                     cout << "Input harus berupa angka!\n";
                     continue;
                 }
@@ -635,15 +589,6 @@ void menuFitur6() {
     } while (pilihan != 3);
 }
 
-
-struct Paket {
-    int id;
-    string nama;
-    string kategori;
-    long long harga;
-    int durasi;
-};
-
 struct Tanggal {
     int d = 0, m = 0, y = 0;
     int key() const { return y * 10000 + m * 100 + d; }
@@ -681,7 +626,7 @@ struct Booking {
 };
 
 struct HitungItem {
-    const Paket* paket;
+    const PaketWisata* paket;
     long long subtotal;
     long long diskon;
     long long total;
@@ -691,36 +636,6 @@ struct HitungItem {
 const int MAKS_PESERTA = 20;
 const int MAKS_ITEM_CART = 10;
 const vector<string> KATEGORI = {"Alam", "Kuliner", "Sejarah", "Hiburan"};
-
-// 20 paket wisata (Array), 4 kategori x 5 paket
-const vector<Paket> PAKET = {
-    // Alam
-    {1, "Danau Toba 3 Hari", "Alam", 1850000, 3},
-    {2, "Bromo Sunrise Tour", "Alam", 1200000, 2},
-    {3, "Raja Ampat Explorer", "Alam", 6500000, 4},
-    {4, "Pulau Komodo Trip", "Alam", 4200000, 3},
-    {5, "Bukit Lawang Orangutan", "Alam", 1450000, 2},
-    // Kuliner
-    {6, "Kuliner Medan Legendaris", "Kuliner", 650000, 1},
-    {7, "Wisata Kuliner Yogyakarta", "Kuliner", 750000, 2},
-    {8, "Jelajah Rasa Bandung", "Kuliner", 700000, 2},
-    {9, "Kuliner Pecinan Semarang", "Kuliner", 600000, 1},
-    {10, "Street Food Surabaya", "Kuliner", 550000, 1},
-    // Sejarah
-    {11, "Borobudur & Prambanan", "Sejarah", 1350000, 2},
-    {12, "Kota Tua Jakarta", "Sejarah", 500000, 1},
-    {13, "Istana Maimun & Tjong A Fie", "Sejarah", 450000, 1},
-    {14, "Benteng Fort Rotterdam", "Sejarah", 1600000, 2},
-    {15, "Trowulan Majapahit", "Sejarah", 900000, 1},
-    // Hiburan
-    {16, "Dufan & Ancol Fun Day", "Hiburan", 800000, 1},
-    {17, "Bali Night Entertainment", "Hiburan", 2300000, 3},
-    {18, "Jatim Park Batu", "Hiburan", 950000, 2},
-    {19, "Trans Studio Bandung", "Hiburan", 850000, 1},
-    {20, "Waterbom & Beach Club Bali", "Hiburan", 1750000, 2}};
-
-// Hash: id => paket (pencarian O(1))
-unordered_map<int, Paket> INDEKS_PAKET;
 
 // Hash aturan diskon: minimal peserta => persen (urut dari terbesar)
 const map<int, double, greater<int>> DISKON_RULES = {{10, 0.10}, {5, 0.05}};
@@ -735,17 +650,6 @@ vector<Booking> riwayat;     // Array riwayat
 int counterBooking = 0;
 
 // HELPER UMUM
-string rupiah(long long angka) {
-    string s = to_string(angka);
-    string hasil;
-    int cnt = 0;
-    for (int i = (int)s.size() - 1; i >= 0; --i) {
-        hasil.insert(hasil.begin(), s[i]);
-        if (++cnt % 3 == 0 && i > 0) hasil.insert(hasil.begin(), '.');
-    }
-    return "Rp " + hasil;
-}
-
 string potong(const string& s, size_t n) { return s.size() > n ? s.substr(0, n) : s; }
 
 void garis(char c = '=', int n = 78) { cout << string(n, c) << "\n"; }
@@ -844,6 +748,11 @@ Tanggal tanyaTanggal() {
 
 void tekanEnter() { tanya("\nTekan ENTER untuk kembali"); }
 
+string upper(string s) {
+    transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return toupper(c); });
+    return s;
+}
+
 // PERHITUNGAN
 double diskonPersen(int peserta) {
     for (const auto& r : DISKON_RULES)
@@ -851,9 +760,14 @@ double diskonPersen(int peserta) {
     return 0.0;
 }
 
+const PaketWisata& ambilPaket(int id) {
+    int langkah;
+    return cariHash(id, langkah)->data;
+}
+
 HitungItem hitungItem(const ItemCart& it) {
-    const Paket& p = INDEKS_PAKET.at(it.paketId);
-    long long subtotal = p.harga * it.peserta;
+    const PaketWisata& p = ambilPaket(it.paketId);
+    long long subtotal = (long long)p.harga * it.peserta;
     long long diskon = (long long)(subtotal * diskonPersen(it.peserta) + 0.5);
     return {&p, subtotal, diskon, subtotal - diskon};
 }
@@ -865,27 +779,18 @@ long long totalKeranjang() {
 }
 
 // KATALOG
-void tampilkanKatalog(const vector<Paket>& daftar) {
-    cout << left << setw(4) << "ID" << setw(30) << "Nama Paket" << setw(10) << "Kategori"
-         << setw(8) << "Durasi" << "Harga/Orang\n";
-    garis('-');
-    for (const auto& p : daftar) {
-        cout << left << setw(4) << p.id << setw(30) << potong(p.nama, 29) << setw(10) << p.kategori
-             << setw(8) << (to_string(p.durasi) + " hr") << rupiah(p.harga) << "\n";
-    }
-}
-
 void menuKatalog() {
     judul("KATALOG PAKET WISATA");
     cout << "Filter kategori: 0=Semua, 1=Alam, 2=Kuliner, 3=Sejarah, 4=Hiburan\n";
     int pilih = tanyaAngka("Pilih", 0, 4);
-    vector<Paket> daftar;
-    for (const auto& p : PAKET)
-        if (pilih == 0 || p.kategori == KATEGORI[pilih - 1]) daftar.push_back(p);
+
     cout << "\n";
-    tampilkanKatalog(daftar);
+    tampilHeader();
+    for (int i = 0; i < JUMLAH; i++)
+        if (pilih == 0 || dataAsli[i].kategori == KATEGORI[pilih - 1]) tampilBaris(dataAsli[i]);
     tekanEnter();
 }
+
 // KERANJANG
 void tampilkanKeranjang() {
     if (keranjang.empty()) {
@@ -899,10 +804,11 @@ void tampilkanKeranjang() {
         HitungItem h = hitungItem(keranjang[i]);
         cout << left << setw(4) << i + 1 << setw(28) << potong(h.paket->nama, 27) << setw(12)
              << keranjang[i].tanggal.str() << setw(5) << keranjang[i].peserta << setw(14)
-             << rupiah(h.subtotal) << setw(13) << rupiah(h.diskon) << rupiah(h.total) << "\n";
+             << formatRupiah(h.subtotal) << setw(13) << formatRupiah(h.diskon)
+             << formatRupiah(h.total) << "\n";
     }
     garis('-');
-    cout << left << setw(62) << "TOTAL KERANJANG" << rupiah(totalKeranjang()) << "\n";
+    cout << left << setw(62) << "TOTAL KERANJANG" << formatRupiah(totalKeranjang()) << "\n";
     cout << "  (Diskon: >=5 orang 5%, >=10 orang 10%)\n";
 }
 
@@ -918,10 +824,11 @@ void tambahKeKeranjang() {
         cout << "  [!] Keranjang penuh (maksimal " << MAKS_ITEM_CART << " item).\n";
         return tekanEnter();
     }
-    tampilkanKatalog(PAKET);
+    tampilSemua(dataAsli, JUMLAH);
     cout << "\n";
-    int id = tanyaAngka("ID paket", 1, (int)PAKET.size());
-    const Paket& p = INDEKS_PAKET.at(id);
+
+    int id = tanyaAngka("ID paket", dataAsli[0].id, dataAsli[JUMLAH - 1].id);
+    const PaketWisata& p = ambilPaket(id);
     int peserta = tanyaAngka("Jumlah peserta", 1, MAKS_PESERTA);
     Tanggal tgl = tanyaTanggal();
 
@@ -964,7 +871,7 @@ void hapusItem() {
     }
     tampilkanKeranjang();
     int idx = tanyaAngka("\nNomor item yang dihapus", 1, (int)keranjang.size()) - 1;
-    string nama = INDEKS_PAKET.at(keranjang[idx].paketId).nama;
+    string nama = ambilPaket(keranjang[idx].paketId).nama;
     keranjang.erase(keranjang.begin() + idx);
     cout << "  [OK] '" << nama << "' dihapus dari keranjang.\n";
     tekanEnter();
@@ -985,6 +892,7 @@ void kosongkanKeranjang() {
     }
     tekanEnter();
 }
+
 // CHECKOUT
 void checkout() {
     judul("CHECKOUT");
@@ -1006,7 +914,7 @@ void checkout() {
     for (const auto& kv : METODE_BAYAR) cout << "  " << kv.first << ". " << kv.second << "\n";
     string metode = METODE_BAYAR.at(tanyaAngka("Pilih metode", 1, (int)METODE_BAYAR.size()));
 
-    string konf = tanya("\nKonfirmasi checkout " + rupiah(totalKeranjang()) + "? (y/n)");
+    string konf = tanya("\nKonfirmasi checkout " + formatRupiah(totalKeranjang()) + "? (y/n)");
     if (konf != "y" && konf != "Y") {
         cout << "  Checkout dibatalkan.\n";
         return tekanEnter();
@@ -1031,7 +939,7 @@ void checkout() {
     keranjang.clear();
 
     cout << "\n  [OK] Booking berhasil! Kode: " << b.kode << "\n";
-    cout << "  Total dibayar: " << rupiah(b.total) << " (" << metode << ")\n";
+    cout << "  Total dibayar: " << formatRupiah(b.total) << " (" << metode << ")\n";
     tekanEnter();
 }
 
@@ -1048,15 +956,10 @@ void cetakDetailBooking(const Booking& b) {
         const auto& it = b.items[i];
         cout << "  " << i + 1 << ". " << left << setw(28) << potong(it.nama, 27) << setw(10)
              << it.kategori << setw(12) << it.tanggal.str() << setw(3) << it.peserta << "org  "
-             << rupiah(it.total) << "\n";
+             << formatRupiah(it.total) << "\n";
     }
-    cout << "Total    : " << rupiah(b.total) << "\n";
+    cout << "Total    : " << formatRupiah(b.total) << "\n";
     garis('-');
-}
-
-string upper(string s) {
-    transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return toupper(c); });
-    return s;
 }
 
 void menuRiwayat() {
@@ -1070,8 +973,9 @@ void menuRiwayat() {
     garis('-');
     for (const auto& b : riwayat) {
         cout << left << setw(19) << b.kode << setw(17) << potong(b.pemesan, 16) << setw(13)
-             << b.status << setw(6) << b.items.size() << rupiah(b.total) << "\n";
+             << b.status << setw(6) << b.items.size() << formatRupiah(b.total) << "\n";
     }
+
     cout << "\nKetik kode booking untuk melihat detail (kosongkan untuk kembali)\n";
     string kode = upper(tanya("Kode"));
     if (kode.empty()) return;
@@ -1090,13 +994,14 @@ void batalkanBooking() {
     for (const auto& b : riwayat) {
         if (b.status == "Dikonfirmasi") {
             adaAktif = true;
-            cout << "  " << b.kode << "  " << b.pemesan << "  " << rupiah(b.total) << "\n";
+            cout << "  " << b.kode << "  " << b.pemesan << "  " << formatRupiah(b.total) << "\n";
         }
     }
     if (!adaAktif) {
         cout << "  Tidak ada booking aktif.\n";
         return tekanEnter();
     }
+
     string kode = upper(tanya("\nKode booking yang dibatalkan"));
     auto it = find_if(riwayat.begin(), riwayat.end(),
                       [&](const Booking& b) { return b.kode == kode && b.status == "Dikonfirmasi"; });
@@ -1139,11 +1044,12 @@ void laporanRingkasan() {
     for (const auto& k : KATEGORI) {
         auto f = agregat.find(k);
         if (f == agregat.end()) continue;
-        cout << left << setw(11) << k << setw(11) << f->second.first << rupiah(f->second.second) << "\n";
+        cout << left << setw(11) << k << setw(11) << f->second.first
+             << formatRupiah(f->second.second) << "\n";
         totalSemua += f->second.second;
     }
     garis('-');
-    cout << left << setw(22) << "TOTAL" << rupiah(totalSemua) << "\n";
+    cout << left << setw(22) << "TOTAL" << formatRupiah(totalSemua) << "\n";
 
     auto top = max_element(populer.begin(), populer.end(), [](const auto& a, const auto& b) {
         return a.second < b.second || (a.second == b.second && a.first > b.first);
@@ -1169,6 +1075,7 @@ void menuUtama() {
                 "  9. Batalkan Booking\n"
                 "  10. Ringkasan per Kategori\n"
                 "  0. Keluar\n";
+
         switch (tanyaAngka("Pilih menu", 0, 10)) {
             case 1: menuKatalog(); break;
             case 2: tambahKeKeranjang(); break;
@@ -1188,83 +1095,64 @@ void menuUtama() {
 }
 
 void jalankanFitur4() {
-    for (const auto& p : PAKET) {
-        INDEKS_PAKET[p.id] = p;
-    }
-
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
     menuUtama();
 }
 
 // Fitur 7: Perencanaan Jalur Shuttle Bus Wisata (Minimum Spanning Tree)
+
 struct Edge {
     int asal, tujuan, bobot;
 };
 
-int parent[10];
+int induk[JUMLAH_TITIK];
 
 int findParent(int x) {
-    if (parent[x] == x)
+    if (induk[x] == x)
         return x;
-
-    return parent[x] = findParent(parent[x]);
+    return induk[x] = findParent(induk[x]);
 }
 
 void unionSet(int a, int b) {
-    parent[findParent(a)] = findParent(b);
+    induk[findParent(a)] = findParent(b);
 }
 
 void minimumSpanningTree() {
+    vector<Edge> edges;
+    for (int k = 0; k < JUMLAH_SISI; k++)
+        edges.push_back({daftarSisi[k][0], daftarSisi[k][1], daftarSisi[k][2]});
 
-    vector<Edge> edges = {
-        {0, 1, 5}, {0, 4, 7}, {0, 2, 3},
-        {1, 3, 4}, {1, 5, 6}, {3, 7, 8},
-        {3, 5, 3}, {5, 7, 4}, {5, 9, 7},
-        {7, 9, 2}, {4, 2, 2}, {4, 6, 5},
-        {4, 8, 6}, {2, 6, 9}, {6, 8, 3},
-        {8, 9, 5}
-    };
+    stable_sort(edges.begin(), edges.end(),
+        [](const Edge& a, const Edge& b) { return a.bobot < b.bobot; });
 
-    sort(edges.begin(), edges.end(),
-        [](Edge a, Edge b) {
-            return a.bobot < b.bobot;
-        });
-
-    for (int i = 0; i < 10; i++) {
-        parent[i] = i;
-    }
+    for (int i = 0; i < JUMLAH_TITIK; i++) induk[i] = i;
 
     int totalJarak = 0;
     int jumlahJalur = 0;
 
     cout << "\n=== JALUR SHUTTLE BUS MINIMUM ===\n";
-
-    for (Edge e : edges) {
+    for (const Edge& e : edges) {
         int u = findParent(e.asal);
         int v = findParent(e.tujuan);
-
         if (u != v) {
             cout << "Titik " << e.asal
                  << " - Titik " << e.tujuan
                  << " : " << e.bobot << " km\n";
-
             unionSet(u, v);
             totalJarak += e.bobot;
             jumlahJalur++;
-
-            if (jumlahJalur == 9) {
-                break;
-            }
+            if (jumlahJalur == JUMLAH_TITIK - 1) break;
         }
     }
-
     cout << "--------------------------------\n";
-    cout << "Total Jarak Minimum: "
-         << totalJarak << " km\n";
+    cout << "Total Jarak Minimum: " << totalJarak << " km\n";
 }
 
 int main() {
-    int pilih;
+    bangunTabelHash(dataAsli, JUMLAH);
+    bangunGraf();
+
+    int pilih = -1;
     do {
         cout << "\n=== NUSANTARA TOUR & TRAVEL ===\n";
         cout << "1. Tampilkan Semua Paket\n";
@@ -1277,11 +1165,9 @@ int main() {
         cout << "8. Booking Paket Wisata\n";
         cout << "0. Keluar\n";
         cout << "Pilih: ";
-        if (!(cin >> pilih)) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            pilih = -1;
-        }
+
+        if (!bacaAngka(pilih)) pilih = -1;
+
         switch (pilih) {
             case 1: cout << endl; tampilSemua(dataAsli, JUMLAH); break;
             case 2: menuSorting(); break;
@@ -1295,5 +1181,6 @@ int main() {
             default: cout << "Pilihan tidak valid!\n";
         }
     } while (pilih != 0);
+
     return 0;
 }

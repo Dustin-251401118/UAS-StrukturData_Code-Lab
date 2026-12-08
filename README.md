@@ -9,4 +9,4 @@ Anggota Kelompok   : <pre>⚫ Hamdiyah Alifia Marsya Harahap (251401019)
 # Deskripsi Program  
 Nusantara Tour & Travel adalah aplikasi berbasis terminal untuk agen perjalanan yang membantu wisatawan dan admin mencari paket wisata, menyusun rencana perjalanan (itinerary), menghitung biaya transportasi, dan merancang rute shuttle bus antar destinasi. Aplikasi mengelola 20 paket wisata dalam 4 kategori (Alam, Kuliner, Sejarah, Hiburan) serta jaringan 10 titik lokasi yang dimulai dari Bandara / Terminal Pusat (Titik 0).
 
-Link Video         :
+Link Video         : https://youtu.be/M2_CL2aQOIM?si=fy7WpAcisJAYoGKk
